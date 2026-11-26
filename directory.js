@@ -77,9 +77,15 @@ function drawMap(list,fit){
   if(S.userMarker){S.userMarker.remove();S.userMarker=null}
   if(S.user)S.userMarker=L.marker([S.user.lat,S.user.lng],{icon:pinIcon('me'),title:'Tu ubicación',interactive:false}).addTo(S.map);
   if(fit){
-    const pts=list.slice(0,S.user?4:200).map(x=>[x.s.lat,x.s.lng]);
-    if(S.user)pts.push([S.user.lat,S.user.lng]);
-    if(pts.length===1)S.map.setView(pts[0],12);else if(pts.length)S.map.fitBounds(pts,{padding:[40,40],maxZoom:13});
+    if(S.user){
+      /* acercar a tu zona: tú + las zapaterías a menos de 150 km (si no hay, solo tú) */
+      const near=list.filter(x=>x.d!=null&&x.d<=150).slice(0,4).map(x=>[x.s.lat,x.s.lng]);
+      if(!near.length)S.map.setView([S.user.lat,S.user.lng],11);
+      else S.map.fitBounds(near.concat([[S.user.lat,S.user.lng]]),{padding:[40,40],maxZoom:13});
+    }else{
+      const pts=list.map(x=>[x.s.lat,x.s.lng]);
+      if(pts.length===1)S.map.setView(pts[0],12);else if(pts.length)S.map.fitBounds(pts,{padding:[40,40],maxZoom:13});
+    }
   }
   setTimeout(()=>S.map&&S.map.invalidateSize(),50);
 }
